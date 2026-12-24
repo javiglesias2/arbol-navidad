@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abeto modular para imprimir</title>
+<meta name="claude:search" content="Visor 3D interactivo de un árbol de Navidad modular para impresión 3D FDM. Se elige la altura con un deslizador y el árbol se arma en vivo con piezas repetidas (tronco, tramos de rama, bifurcaciones, puntas, copa, base y estrella), mostrando la lista de piezas, el plástico necesario y la tabla de armado por segmento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#0c1712);--ink:light-dark(#15201a,#e9efe9);--mute:light-dark(#5d6b62,#9fb1a6);--line:light-dark(#dfe4dd,#22342a);--card:light-dark(#ffffff,#122119);--acc:#c4302b;--pine:light-dark(#24573a,#7fc497)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);min-height:100vh}
+#stage{position:sticky;top:0;height:100vh;background:radial-gradient(ellipse at 50% 35%,light-dark(#ffffff,#183526),var(--bg) 70%)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none}
+#hint{position:absolute;left:16px;bottom:12px;font-size:13px;color:var(--mute)}
+#side{padding:28px clamp(16px,3vw,40px) 40px;border-left:1px solid var(--line)}
+h1{font-size:clamp(32px,3.6vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+.lead{margin:0 0 22px;color:var(--mute);max-width:62ch}
+h2{font-size:19px;margin:28px 0 10px}
+.big{display:flex;gap:22px;flex-wrap:wrap;align-items:baseline;margin:4px 0 12px}
+.big b{font-size:40px;line-height:1;font-weight:800}
+.big span{display:block;font-size:13px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bom{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.bom li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.bom i{width:14px;height:14px;border-radius:4px}
+.bom em{font-style:normal;color:var(--mute);font-size:14px}
+.bom b{font-size:18px}
+.scroll{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--mute)}
+td.r{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+ol{padding-left:20px}ol li{margin:4px 0}
+kbd{font:13px ui-monospace,monospace;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+@media(max-width:900px){main{grid-template-columns:1fr}#stage{position:relative;height:62vh}#side{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<main>
+  <div id="stage"><div id="load">Cargando piezas…</div><div id="hint">Arrastrá para girar · rueda o pellizco para acercar</div></div>
+  <section id="side">
+    <h1>Abeto modular para imprimir</h1>
+    <p class="lead">Siete piezas distintas que se repiten. Para un árbol más alto se agregan segmentos de tronco abajo, con ramas un tramo más largas: el mismo juego sirve desde 16 cm hasta más de 1,4 m.</p>
+
+    <label for="alto"><b>Altura buscada</b></label>
+    <input id="alto" type="range" min="160" max="1500" step="10" value="600">
+    <div class="row" id="presets"></div>
+
+    <div class="big">
+      <div><b id="vAlto">–</b><span>alto real</span></div>
+      <div><b id="vAncho">–</b><span>ancho</span></div>
+      <div><b id="vPiezas">–</b><span>piezas</span></div>
+      <div><b id="vGramos">–</b><span>de filamento</span></div>
+    </div>
+    <div class="row"><button id="bArbol" aria-pressed="true">Árbol armado</button><button id="bPiezas" aria-pressed="false">Ver las piezas</button><button id="bGiro" aria-pressed="true">Girar</button></div>
+
+    <h2>Lista de piezas</h2>
+    <ul class="bom" id="bom"></ul>
+    <p class="note">Gramos estimados en PLA con relleno macizo (las piezas son finas, el laminador las imprime casi enteras con perímetros).</p>
+
+    <h2>Tabla de armado</h2>
+    <p class="note">Segmentos contados desde arriba. Cada rama se arma desde el tronco hacia afuera: <kbd>E</kbd> tramo, <kbd>P</kbd> punta, <kbd>Y[…]</kbd> bifurcación con su brote lateral entre corchetes, <kbd>Y'[…]</kbd> la bifurcación espejada. Los 6 zócalos de cada segmento suben en espiral: el zócalo 1 es el más bajo.</p>
+    <div class="scroll"><table><thead><tr><th>Seg.</th><th>Zócalos 1 a 6</th></tr></thead><tbody id="tabla"></tbody></table></div>
+
+    <h2>Cómo se arma</h2>
+    <ol>
+      <li>Encastrá la base y apilá los troncos: la “D” obliga a cada segmento a quedar girado 105°, así las ramas siguen la espiral del ángulo áureo.</li>
+      <li>Armá cada rama según la tabla y enchufala en su zócalo hasta el tope.</li>
+      <li>Coroná con la copa y la estrella.</li>
+      <li>De 60 cm para arriba: pasá una varilla de 8 mm por el centro y atornillá la base a una tabla.</li>
+    </ol>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const NAMES = ['tronco','rama_ext','rama_y','rama_y_espejo','rama_punta','copa','base','estrella'];
+const LABEL = {base:'Base (tocón)',tronco:'Tronco',rama_ext:'Tramo de rama',rama_y:'Bifurcación',rama_y_espejo:'Bifurcación espejada',rama_punta:'Punta de rama',copa:'Copa',estrella:'Estrella'};
+const COLOR = {base:0x6e4a2e,tronco:0x6e4a2e,estrella:0xd8a53a,copa:0x2e6a40,rama_ext:0x2f6b3d,rama_y:0x2a6439,rama_y_espejo:0x2a6439,rama_punta:0x37784a};
+const PRESETS = [160,350,600,1000,1400];
+const $ = id => document.getElementById(id);
+
+const stage = $('stage');
+const R = new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(R.domElement);
+const S = new THREE.Scene();
+const C = new THREE.PerspectiveCamera(30,1,1,30000); C.up.set(0,0,1);
+const O = new THREE.OrbitControls(C,R.domElement); O.enableDamping = true; O.autoRotateSpeed = 0.8; O.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('bGiro').setAttribute('aria-pressed', O.autoRotate);
+S.add(new THREE.HemisphereLight(0xffffff,0x4a5644,0.75));
+const sun = new THREE.DirectionalLight(0xfff4e0,0.95); sun.position.set(900,-1300,2200); S.add(sun);
+const fill = new THREE.DirectionalLight(0xdfe8ff,0.3); fill.position.set(-1200,900,600); S.add(fill);
+const mats = {};
+for (const n of NAMES) mats[n] = new THREE.MeshStandardMaterial({color:COLOR[n],roughness:n==='estrella'?0.35:0.8,metalness:n==='estrella'?0.55:0});
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);
+
+let M, geos = {}, samples = {}, group = null, mode = 'arbol';
+
+const m4 = a => new THREE.Matrix4().fromArray(a);
+const Tm = (x,y,z) => new THREE.Matrix4().makeTranslation(x,y,z);
+const Rz = d => new THREE.Matrix4().makeRotationZ(d*Math.PI/180);
+const mul = (...ms) => ms.reduce((a,b)=>a.clone().multiply(b));
+const frac = x => x - Math.floor(x);
+const MIR = new THREE.Matrix4().makeScale(1,-1,1);
+// redondeo como Python (mitades al par), para que coincida con arbol.py
+const pyRound = x => { const f=Math.floor(x), d=x-f; return d>0.5?f+1:d<0.5?f:(f%2===0?f:f+1); };
+
+function recipe(segTop,k){
+  const P=M.P, ct=Math.cos(P.TILT*Math.PI/180);
+  const drop=(segTop-1)*P.SEG_H+(P.NSOCK-1-k)*P.SOCK_DZ;
+  const jit=(frac(k*0.618+segTop*0.382)-0.5)*0.8;
+  const n=Math.max(0,pyRound(M.SLOPE*drop/(P.PITCH*ct)+jit));
+  return sub(n,0,k+segTop);
+}
+function sub(n,depth,salt){
+  const st=[];
+  for(let i=0;i<n;i++){
+    const rem=n-i-1;
+    const fork=(depth===0&&rem>=1&&(i===1||(i===3&&n>=5)))||(depth===1&&rem>=3&&i===1);
+    if(fork){const side=(salt+i+depth)%2===0?1:-1;st.push(['Y',side,sub(Math.max(0,pyRound(rem*0.5)),depth+1,salt+1)]);}
+    else st.push('E');
+  }
+  st.push('P');return st;
+}
+const rstr = r => r.map(s=>Array.isArray(s)?(s[1]>0?'Y':"Y'")+'['+rstr(s[2])+']':s).join(' ');
+function grow(fr,r,out){
+  for(const s of r){
+    if(s==='P') out.push(['rama_punta',fr]);
+    else if(s==='E'){out.push(['rama_ext',fr]);fr=mul(fr,m4(M.child_main));}
+    else{let cs=m4(M.child_side);if(s[1]<0)cs=mul(MIR,cs,MIR);out.push([s[1]>0?'rama_y':'rama_y_espejo',fr]);grow(mul(fr,cs),s[2],out);fr=mul(fr,m4(M.child_main));}
+  }
+}
+function plan(h){
+  const P=M.P;
+  const n=Math.max(0,pyRound((h-P.BASE_H-P.COPA_H-M.STAR_H)/P.SEG_H));
+  const out=[['base',new THREE.Matrix4()]], rows=[];
+  for(let s=0;s<n;s++){
+    const seg=mul(Tm(0,0,P.BASE_H+s*P.SEG_H),Rz(s*P.TWIST));
+    out.push(['tronco',seg]);
+    M.socket_frames.forEach((f,k)=>grow(mul(seg,m4(f)),recipe(n-s,k),out));
+  }
+  for(let t=1;t<=n;t++) rows.push([t,[0,1,2,3,4,5].map(k=>rstr(recipe(t,k)))]);
+  const zc=P.BASE_H+n*P.SEG_H;
+  out.push(['copa',mul(Tm(0,0,zc),Rz(n*P.TWIST))]);
+  let rs=n*P.TWIST; rs-=90*pyRound(rs/90);
+  out.push(['estrella',mul(Tm(0,0,zc+P.COPA_H-7+26),Rz(rs),m4(M.star_local))]);
+  return {out,rows,n};
+}
+
+async function loadMeshes(){
+  const r=await fetch('mallas.json'), total=+r.headers.get('Content-Length')||0, rd=r.body.getReader(), parts=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);loaded+=value.length;$('load').textContent=`Cargando piezas… ${(loaded/1e6).toFixed(1)} MB`+(total?` de ${(total/1e6).toFixed(1)}`:'');}
+  const all=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  for(const n of NAMES){const s=atob(all[n]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);bin(n,u.buffer);}
+}
+function bin(n,b){
+  {
+    const h=new Uint32Array(b,0,2), v=new Float32Array(b,8,h[0]*3), f=new Uint32Array(b,8+h[0]*12,h[1]*3);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(v,3)); g.setIndex(new THREE.BufferAttribute(f,1));
+    g.computeVertexNormals(); geos[n]=g;
+    const step=Math.max(1,Math.floor(h[0]/300)), pts=[];
+    for(let i=0;i<h[0];i+=step) pts.push(new THREE.Vector3(v[i*3],v[i*3+1],v[i*3+2]));
+    samples[n]=pts;
+  }
+}
+let loaded=0;
+
+function frame(h,w){
+  const t=new THREE.Vector3(0,0,h*0.46); O.target.copy(t);
+  const d=Math.max(h,w*1.15)*2.25; C.position.set(d*0.32,-d,h*0.62); C.near=d/200; C.far=d*10; C.updateProjectionMatrix(); O.update();
+}
+
+function show(){
+  if(group){S.remove(group);group.traverse(o=>o.dispose&&o.dispose());}
+  group=new THREE.Group();
+  const h=+$('alto').value, {out,rows,n}=plan(h);
+  if(mode==='arbol'){
+    const by={};for(const [k,m] of out)(by[k]=by[k]||[]).push(m);
+    for(const k in by){const im=new THREE.InstancedMesh(geos[k],mats[k],by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));group.add(im);}
+  }
+  S.add(group);
+  let zmax=0,rmax=0;const v=new THREE.Vector3();
+  for(const [k,m] of out) for(const p of samples[k]){v.copy(p).applyMatrix4(m);zmax=Math.max(zmax,v.z);rmax=Math.max(rmax,Math.hypot(v.x,v.y));}
+  const cnt={};for(const [k] of out)cnt[k]=(cnt[k]||0)+1;
+  const grams=Object.entries(cnt).reduce((a,[k,c])=>a+M.piezas[k].gramos*c,0);
+  $('vAlto').textContent=(zmax/10).toFixed(0)+' cm';
+  $('vAncho').textContent=(2*rmax/10).toFixed(0)+' cm';
+  $('vPiezas').textContent=out.length;
+  $('vGramos').textContent=grams>=1000?(grams/1000).toFixed(1)+' kg':Math.round(grams)+' g';
+  $('bom').innerHTML=NAMES.filter(k=>cnt[k]).map(k=>`<li><i style="background:#${COLOR[k].toString(16).padStart(6,'0')}"></i><span>${LABEL[k]} <em>· ${k}.stl · ${M.piezas[k].gramos} g</em></span><b>${cnt[k]}</b></li>`).join('');
+  $('tabla').innerHTML=rows.length?rows.map(([t,rs])=>`<tr><td>${t}</td><td class="r">${rs.join('<br>')}</td></tr>`).join(''):'<tr><td colspan="2">Sin segmentos: copa sobre la base.</td></tr>';
+  if(mode==='piezas') showParts(); else frame(zmax,2*rmax);
+  try{window.claude?.hot?.snapshot?.(()=>({h:+$('alto').value}));}catch(e){}
+}
+
+function showParts(){
+  const order=['base','tronco','copa','rama_ext','rama_y','rama_y_espejo','rama_punta','estrella'];
+  let x=0;
+  for(const k of order){
+    const g=geos[k]; g.computeBoundingBox(); const b=g.boundingBox;
+    const m=new THREE.Mesh(g,mats[k]); m.position.set(x-b.min.x,-(b.min.y+b.max.y)/2,-b.min.z); group.add(m); x+=b.max.x-b.min.x+18;
+  }
+  group.position.x=-x/2;
+  const d=(x/2)/Math.tan(15*Math.PI/180)/Math.min(C.aspect,1.6)*1.05;
+  O.target.set(0,0,20); C.position.set(0,-d*0.93,d*0.37); C.near=1; C.far=20000; C.updateProjectionMatrix(); O.update();
+}
+
+function setMode(m){mode=m;$('bArbol').setAttribute('aria-pressed',m==='arbol');$('bPiezas').setAttribute('aria-pressed',m==='piezas');show();}
+$('bArbol').onclick=()=>setMode('arbol');
+$('bPiezas').onclick=()=>setMode('piezas');
+$('bGiro').onclick=()=>{O.autoRotate=!O.autoRotate;$('bGiro').setAttribute('aria-pressed',O.autoRotate);};
+let tmr;$('alto').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(mode!=='arbol')setMode('arbol');else show();syncPresets();},60);};
+$('presets').innerHTML=PRESETS.map(p=>`<button data-h="${p}" aria-pressed="false">${p/10} cm</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('alto').value=b.dataset.h;if(mode!=='arbol')setMode('arbol');else show();syncPresets();};
+function syncPresets(){for(const b of $('presets').children)b.setAttribute('aria-pressed',b.dataset.h==$('alto').value);}
+
+async function start(data){
+  if(data&&data.h)$('alto').value=data.h;
+  M=await (await fetch('modelo.json')).json();
+  await loadMeshes();
+  $('load').remove(); resize(); show(); syncPresets();
+  (function loop(){O.update();R.render(S,C);requestAnimationFrame(loop);})();
+}
+window.__show=show;window.__cam=C;window.__ctl=O;
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
