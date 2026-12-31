@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """
-Árbol de Navidad modular para impresión FDM.
+Abeto modular para impresión FDM, y las piezas y encastres que comparten todas las especies.
 
-Piezas (todas comparten el mismo encastre octogonal "enchufe/zócalo"):
-  tronco       segmento de tronco de 40 mm con 5 zócalos en espiral (filotaxis)
+Piezas (todas usan el mismo encastre octogonal "enchufe/zócalo"):
+  tronco       segmento de tronco de 40 mm con 6 zócalos en espiral (filotaxis)
   rama_ext     tramo de rama: enchufe atrás, zócalo adelante (se encadenan)
   rama_y       tramo con brote lateral (bifurcación); rama_y_espejo es la misma pieza espejada
   rama_punta   punta de rama (termina cada rama)
@@ -11,15 +10,9 @@ Piezas (todas comparten el mismo encastre octogonal "enchufe/zócalo"):
   base         tocón con raíces
   estrella     opcional
 
-Uso:
-  python arbol.py stl            -> genera stl/*.stl
-  python arbol.py layout 60 100  -> genera layouts (para el visor) y lista de piezas
-  python arbol.py check          -> controla colisiones entre piezas encastradas
+Los comandos (generar STL, controlar, exportar al visor) están en bosque.py.
 """
-import json
 import math
-import sys
-from pathlib import Path
 
 import numpy as np
 from manifold3d import CrossSection, Manifold, OpType
@@ -61,7 +54,6 @@ P = dict(
 )
 
 NEEDLE = dict(r0=0.46, r1=0.22, h0=1.05, h1=0.75, step=1.6, ang=52.0)
-OUT = Path(__file__).resolve().parent
 
 
 # ----------------------------------------------------------------------------
@@ -152,9 +144,11 @@ def socket_cutter():
     cl = P["CL"]
     w, t, c, L = P["PW"] + 2 * cl, P["PT"] + 2 * cl, P["PC"], P["PL"]
     zc = P["PT"] / 2
-    pts = oct_at_x(-(L + 0.4), w, t, c, zc) + oct_at_x(-0.7, w, t, c, zc) + \
+    # el tramo que ajusta es recto; el chaflán de entrada va aparte (en un solo casco quedaría cónico)
+    fit = oct_at_x(-(L + 0.4), w, t, c, zc) + oct_at_x(0.05, w, t, c, zc)
+    lead = oct_at_x(-0.7, w, t, c, zc) + \
         oct_at_x(0.05, w + 1.0, t + 1.0, c + 0.3, zc) + oct_at_x(2.0, w + 1.0, t + 1.0, c + 0.3, zc)
-    return Manifold.hull_points(np.array(pts))
+    return Manifold.hull_points(np.array(fit)) + Manifold.hull_points(np.array(lead))
 
 
 def trunk_socket_cutter():
@@ -164,11 +158,12 @@ def trunk_socket_cutter():
     w, t, c, L = P["PW"] + 2 * cl, P["PT"] + 2 * cl, P["PC"], P["PL"]
     zc = P["PT"] / 2
     apex = zc + t / 2 - c + w / 2
-    pts = oct_at_x(-(L + 0.4), w, t, c, zc) + oct_at_x(-0.7, w, t, c, zc) + \
-        [(-(L + 0.4), 0, apex), (-0.7, 0, apex)] + \
+    fit = oct_at_x(-(L + 0.4), w, t, c, zc) + oct_at_x(0.05, w, t, c, zc) + \
+        [(-(L + 0.4), 0, apex), (0.05, 0, apex)]
+    lead = oct_at_x(-0.7, w, t, c, zc) + [(-0.7, 0, apex)] + \
         oct_at_x(0.05, w + 1.0, t + 1.0, c + 0.3, zc) + oct_at_x(2.0, w + 1.0, t + 1.0, c + 0.3, zc) + \
         [(0.05, 0, apex + 0.5), (2.0, 0, apex + 0.5)]
-    return Manifold.hull_points(np.array(pts))
+    return Manifold.hull_points(np.array(fit)) + Manifold.hull_points(np.array(lead))
 
 
 def child_main():
@@ -266,7 +261,8 @@ def rachis_needles(x0, x1, y=0.0, ln=3.6, skip=()):
 
 def heel():
     """Transición enchufe -> eje (refuerzo)."""
-    return prism_seg((0.0, 0.0), (5.0, 0.0), 3.4, 2.7, P["PT"] + 0.2, 2.8, 12)
+    h = prism_seg((0.0, 0.0), (5.0, 0.0), 3.4, 2.7, P["PT"] + 0.2, 2.8, 12)
+    return h.trim_by_plane((1.0, 0.0, 0.0), 0.02)   # nada del talón entra en el zócalo
 
 
 def jitter(rng, a):
@@ -343,7 +339,7 @@ def frond(L, rng, b_ang=54.0, n_ang=None, curve=1.6, rach_ang=48.0):
 
 def make_rama_punta():
     rng = np.random.RandomState(3)
-    return union([plug(), heel()] + frond(P["TIP_L"], rng))
+    return union([plug(), heel(), union(frond(P["TIP_L"], rng)).trim_by_plane((1.0, 0.0, 0.0), 0.02)])
 
 
 # ----------------------------------------------------------------------------
@@ -573,45 +569,11 @@ PARTS = {
 }
 
 
-def to_trimesh(man):
-    import trimesh
-    m = man.to_mesh()
-    return trimesh.Trimesh(np.asarray(m.vert_properties)[:, :3], np.asarray(m.tri_verts), process=False)
-
-
-_cache = {}
-
-
-def get_part(name):
-    if name not in _cache:
-        if name == "rama_y_espejo":
-            _cache[name] = get_part("rama_y").mirror((0, 1, 0))
-        else:
-            _cache[name] = PARTS[name]()
-    return _cache[name]
-
-
-def cmd_stl(names=None):
-    d = OUT / "stl"
-    d.mkdir(exist_ok=True)
-    for n in (names or list(PARTS) + ["rama_y_espejo"]):
-        man = get_part(n)
-        tm = to_trimesh(man)
-        tm.export(d / f"{n}.stl")
-        bb = man.bounding_box()
-        print(f"{n:14s} tris={man.num_tri():7d} vol={man.volume() / 1000:6.2f} cm3 "
-              f"bbox={bb[3] - bb[0]:.1f} x {bb[4] - bb[1]:.1f} x {bb[5] - bb[2]:.1f} mm  genus={man.genus()}")
-
-
 # ----------------------------------------------------------------------------
 # ARMADO: qué pieza va dónde para una altura dada
 # ----------------------------------------------------------------------------
 STAR_H = 33.0
 SLOPE = 0.30  # radio que gana el árbol por cada mm que se baja
-
-
-def n_segments(height_mm):
-    return max(0, int(round((height_mm - P["BASE_H"] - P["COPA_H"] - STAR_H) / P["SEG_H"])))
 
 
 def frac(x):
@@ -644,210 +606,3 @@ def _recipe(n, depth, salt):
             steps.append("E")
     steps.append("P")
     return steps
-
-
-def recipe_str(r):
-    out = []
-    for st in r:
-        if isinstance(st, tuple):
-            out.append(("Y" if st[1] > 0 else "Ye") + "[" + recipe_str(st[2]) + "]")
-        else:
-            out.append(st)
-    return " ".join(out)
-
-
-def grow(frame, recipe, out):
-    for st in recipe:
-        if st == "P":
-            out.append(("rama_punta", frame))
-        elif st == "E":
-            out.append(("rama_ext", frame))
-            frame = frame @ child_main()
-        else:
-            _, side, sub = st
-            cs = child_side()
-            if side < 0:
-                cs = MIRROR_Y @ cs @ MIRROR_Y
-            out.append(("rama_y" if side > 0 else "rama_y_espejo", frame))
-            grow(frame @ cs, sub, out)
-            frame = frame @ child_main()
-
-
-def plan_tree(height_mm):
-    n_seg = n_segments(height_mm)
-    out = [("base", np.eye(4))]
-    z0b = P["BASE_H"]
-    for s in range(n_seg):
-        seg_tf = T(0, 0, z0b + s * P["SEG_H"]) @ Rz(s * P["TWIST"])
-        out.append(("tronco", seg_tf))
-        for k, f in enumerate(socket_frames_trunk()):
-            grow(seg_tf @ f, bough_recipe(n_seg - s, k), out)
-    zc = z0b + n_seg * P["SEG_H"]
-    out.append(("copa", T(0, 0, zc) @ Rz(n_seg * P["TWIST"])))
-    rs = n_seg * P["TWIST"]
-    rs = rs - 90.0 * round(rs / 90.0)  # la espiga es cuadrada: de las 4 posiciones, la que mira al frente
-    out.append(("estrella", T(0, 0, zc + P["COPA_H"] - 7.0 + 26.0) @ Rz(rs) @
-                np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]]) @ T(0, 0, -1.5)))
-    return out, n_seg
-
-
-def cmd_visor():
-    """Exporta mallas livianas + parámetros para el visor web (visor/)."""
-    import base64
-    stats, blobs = {}, {}
-    for n in list(PARTS) + ["rama_y_espejo"]:
-        man = get_part(n)
-        lite = man.simplify(0.08) if n != "estrella" else man
-        m = lite.to_mesh()
-        v = np.asarray(m.vert_properties)[:, :3].astype(np.float32)
-        f = np.asarray(m.tri_verts).astype(np.uint32)
-        hdr = np.array([len(v), len(f)], np.uint32)
-        blobs[n] = base64.b64encode(hdr.tobytes() + v.tobytes() + f.tobytes()).decode()
-        bb = man.bounding_box()
-        stats[n] = dict(gramos=round(man.volume() / 1000 * 1.24, 2), tris=int(len(f)),
-                        caja=[round(bb[3] - bb[0], 1), round(bb[4] - bb[1], 1), round(bb[5] - bb[2], 1)])
-    star_base = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]]) @ T(0, 0, -1.5)
-    modelo = dict(
-        P={k: v for k, v in P.items()}, SLOPE=SLOPE, STAR_H=STAR_H,
-        socket_frames=[f.T.flatten().tolist() for f in socket_frames_trunk()],
-        child_main=child_main().T.flatten().tolist(),
-        child_side=child_side().T.flatten().tolist(),
-        star_local=star_base.T.flatten().tolist(),
-        piezas=stats,
-    )
-    (OUT / "visor" / "modelo.json").write_text(json.dumps(modelo))
-    (OUT / "visor" / "mallas.json").write_text(json.dumps(blobs))
-    for n, st in stats.items():
-        print(n, st)
-
-
-def cmd_tabla(max_seg=32):
-    """Tabla universal de armado."""
-    lines = []
-    tot = {}
-    for st in range(1, max_seg + 1):
-        rs = [bough_recipe(st, k) for k in range(P["NSOCK"])]
-        cnt = {}
-        for r in rs:
-            tmp = []
-            grow(np.eye(4), r, tmp)
-            for n, _ in tmp:
-                cnt[n] = cnt.get(n, 0) + 1
-        lines.append((st, [recipe_str(r) for r in rs], cnt))
-    return lines
-
-
-def overhang_report(names=None):
-    """Área de caras que miran hacia abajo con más de 45° de voladizo (fuera de la cama)."""
-    for n in (names or list(PARTS)):
-        m = get_part(n).to_mesh()
-        v = np.asarray(m.vert_properties)[:, :3]
-        f = np.asarray(m.tri_verts)
-        a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
-        nn = np.cross(b - a, c - a)
-        area = np.linalg.norm(nn, axis=1) / 2
-        nz = nn[:, 2] / np.maximum(np.linalg.norm(nn, axis=1), 1e-12)
-        zc = (a[:, 2] + b[:, 2] + c[:, 2]) / 3
-        bad = (nz < -0.75) & (zc > 0.25)
-        flat = bad & (nz < -0.99)
-        print(f"{n:12s} voladizo>45°: {area[bad].sum():7.1f} mm2  (horizontal/puente: {area[flat].sum():6.1f} mm2)")
-
-
-_hv = {}
-
-
-def hull_vertices(n):
-    if n not in _hv:
-        _hv[n] = np.asarray(Manifold.hull(get_part(n)).to_mesh().vert_properties)[:, :3]
-    return _hv[n]
-
-
-def cmd_layout(heights):
-    layouts = {}
-    for h in heights:
-        out, n_seg = plan_tree(h)
-        counts = {}
-        for n, _ in out:
-            counts[n] = counts.get(n, 0) + 1
-        pts = []
-        for n, m in out:
-            hv = hull_vertices(n)
-            pts.append(hv @ m[:3, :3].T + m[:3, 3])
-        pts = np.concatenate(pts)
-        size = dict(alto=float(pts[:, 2].max()), ancho=float(2 * np.hypot(pts[:, 0], pts[:, 1]).max()))
-        grams = sum(get_part(n).volume() / 1000 * 1.24 * c for n, c in counts.items())
-        size["gramos"] = round(grams)
-        layouts[str(int(h))] = dict(segments=n_seg, counts=counts, size=size,
-                               items=[[n, [round(v, 4) for v in m.T.flatten().tolist()]] for n, m in out])
-        print(f"objetivo {h:5.0f} mm -> {n_seg} troncos, alto {size['alto']:.0f} mm, ancho {size['ancho']:.0f} mm, {size['gramos']} g PLA: {counts}")
-    return layouts
-
-
-# ----------------------------------------------------------------------------
-# CONTROL de colisiones entre piezas encastradas
-# ----------------------------------------------------------------------------
-def placed(name, m):
-    return apply(get_part(name), m)
-
-
-def overlap(a, b):
-    return (a ^ b).volume()
-
-
-def cmd_check():
-    tests = []
-    ext, y, ym, tip = "rama_ext", "rama_y", "rama_y_espejo", "rama_punta"
-    cm, cs = child_main(), child_side()
-    tests.append(("ext + ext", (ext, np.eye(4)), (ext, cm)))
-    tests.append(("ext + punta", (ext, np.eye(4)), (tip, cm)))
-    tests.append(("ext + y", (ext, np.eye(4)), (y, cm)))
-    tests.append(("y + punta (lateral)", (y, np.eye(4)), (tip, cs)))
-    tests.append(("y + ext (lateral)", (y, np.eye(4)), (ext, cs)))
-    tests.append(("y + ext (recto)", (y, np.eye(4)), (ext, cm)))
-    tests.append(("y: recto vs lateral (ext/ext)", (ext, cm), (ext, cs)))
-    tests.append(("y: recto vs lateral (punta/punta)", (tip, cm), (tip, cs)))
-    tests.append(("y: recto y vs lateral ext", (y, cm), (ext, cs)))
-    tests.append(("y: lat.hijo vs recto nieto", (ext, cs), (ext, cm @ cm)))
-    for k, f in enumerate(socket_frames_trunk()):
-        tests.append((f"tronco + ext zócalo {k}", ("tronco", np.eye(4)), (ext, f)))
-    fr = socket_frames_trunk()
-    for i in range(len(fr)):
-        for j in range(i + 1, len(fr)):
-            tests.append((f"ext zócalo {i} vs {j}", (ext, fr[i]), (ext, fr[j])))
-    nxt = T(0, 0, P["SEG_H"]) @ Rz(P["TWIST"])
-    for i in range(len(fr)):
-        for j in range(len(fr)):
-            tests.append((f"zócalo {i} vs seg+1 zócalo {j}", (y, fr[i]), (y, nxt @ fr[j])))
-    bad = 0
-    for name, (a, ma), (b, mb) in tests:
-        v = overlap(placed(a, ma), placed(b, mb))
-        flag = "OK " if v < 0.5 else "XX "
-        if v >= 0.5:
-            bad += 1
-        print(f"{flag}{name:38s} solape {v:8.2f} mm3")
-    # el enchufe entra en el zócalo: solape de enchufe con la pieza madre debe ser 0
-    v = overlap(placed(ext, np.eye(4)), apply(plug(), cm))
-    print(f"{'OK ' if v < 0.05 else 'XX '}{'enchufe dentro del zócalo ext':38s} solape {v:8.3f} mm3")
-    v = overlap(placed("tronco", np.eye(4)), apply(plug(), fr[0]))
-    print(f"{'OK ' if v < 0.05 else 'XX '}{'enchufe dentro del zócalo tronco':38s} solape {v:8.3f} mm3")
-    print("colisiones:", bad)
-
-
-if __name__ == "__main__":
-    cmd = sys.argv[1] if len(sys.argv) > 1 else "stl"
-    if cmd == "stl":
-        cmd_stl(sys.argv[2:] or None)
-    elif cmd == "check":
-        cmd_check()
-    elif cmd == "visor":
-        cmd_visor()
-    elif cmd == "tabla":
-        for st, rs, cnt in cmd_tabla():
-            print(st, " | ".join(rs), cnt)
-    elif cmd == "overhang":
-        overhang_report(sys.argv[2:] or None)
-    elif cmd == "layout":
-        hs = [float(x) for x in sys.argv[2:]] or [200, 350, 600, 1000, 1400]
-        L = cmd_layout(hs)
-        (OUT / "visor").mkdir(exist_ok=True)
-        (OUT / "visor" / "layouts.json").write_text(json.dumps(L))
