@@ -83,7 +83,7 @@ Generado con `python bosque.py armado`. El [visor](https://javiglesias2.github.i
 
 El total ya incluye 1 base, 1 copa y 1 estrella.
 
-## Pehuén (*Araucaria araucana*)
+## Pehuén adulto (*Araucaria araucana*)
 
 `E` = pehuen_rama, `H` = pehuen_horqueta, `P` = pehuen_punta, `N` = pehuen_pina.
 
@@ -151,6 +151,71 @@ El total ya incluye 1 base, 1 copa y 1 estrella.
 | 123 cm | 57 cm | 1 a 19 | 16 | 19 | 490 | 266 | 610 | 17 | 1421 | 3,74 kg |
 
 El total ya incluye 1 base, 1 pehuen_copa y 1 estrella.
+
+## Pehuén joven (*Araucaria araucana*)
+
+`B` = pehuen_joven_rama, `H` = pehuen_horqueta, `C` = pehuen_joven_punta.
+
+**Ojo:** Las puntas curvas van con la curva hacia arriba; los tramos y las horquetas, con la cara plana hacia abajo.
+
+| Fila | Zócalo 1 | Zócalo 2 | Zócalo 3 | Zócalo 4 | Zócalo 5 |
+|---|---|---|---|---|---|
+| 1 | `C` | `C` | `C` | `C` | `C` |
+| 2 | `H[C · C] C` | `C` | `C` | `H[C · C] C` | `C` |
+| 3 | `H[C · C] C` | `H[C · C] C` | `H[C · C] C` | `H[C · C] C` | `H[C · C] C` |
+| 4 | `H[C · C] C` | `H[C · C] C` | `H[C · C] C` | `H[C · C] C` | `H[C · C] C` |
+| 5 | `B H[C · C] C` | `B H[C · C] C` | `H[C · C] C` | `B H[C · C] C` | `H[C · C] C` |
+| 6 | `B H[C · C] C` | `B H[C · C] C` | `B H[C · C] C` | `B H[C · C] C` | `B H[C · C] C` |
+| 7 | `B H[C · C] C` | `B H[C · C] C` | `B H[C · C] C` | `B H[C · C] C` | `B H[C · C] C` |
+| 8 | `B H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] C` |
+| 9 | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` |
+| 10 | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` |
+| 11 | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[C · C] H[C · C] C` |
+| 12 | `B H[B C · B C] B H[C · C] C` | `B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[C · C] H[C · C] C` |
+| 13 | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` |
+| 14 | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` |
+| 15 | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] C` |
+| 16 | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` |
+| 17 | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` |
+| 18 | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` |
+| 19 | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[C · C] H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+| 20 | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+| 21 | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+| 22 | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+| 23 | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+| 24 | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+| 25 | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` | `B H[B C · B C] B H[B C · B C] B H[C · C] C` |
+
+| Altura | Ancho | Filas, de arriba hacia abajo | pehuen_joven_tronco | pehuen_joven_rama | pehuen_horqueta | pehuen_joven_punta | Total | Filamento |
+|---|---|---|---|---|---|---|---|---|
+| 16 cm | 14 cm | – | 0 | 0 | 0 | 0 | 3 | 0,08 kg |
+| 21 cm | 14 cm | 1 | 1 | 0 | 0 | 5 | 9 | 0,12 kg |
+| 26 cm | 19 cm | 1, 2 | 2 | 0 | 2 | 14 | 21 | 0,17 kg |
+| 31 cm | 19 cm | 1 a 3 | 3 | 0 | 7 | 29 | 42 | 0,26 kg |
+| 36 cm | 19 cm | 1 a 4 | 4 | 0 | 12 | 44 | 63 | 0,34 kg |
+| 41 cm | 28 cm | 1 a 5 | 5 | 3 | 17 | 59 | 87 | 0,43 kg |
+| 46 cm | 28 cm | 1 a 6 | 6 | 8 | 22 | 74 | 113 | 0,52 kg |
+| 51 cm | 28 cm | 1 a 7 | 7 | 13 | 27 | 89 | 139 | 0,61 kg |
+| 56 cm | 36 cm | 1 a 8 | 8 | 18 | 34 | 108 | 171 | 0,72 kg |
+| 61 cm | 36 cm | 1 a 9 | 9 | 23 | 44 | 133 | 212 | 0,86 kg |
+| 66 cm | 36 cm | 1 a 10 | 10 | 28 | 54 | 158 | 253 | 1,00 kg |
+| 71 cm | 36 cm | 1 a 11 | 11 | 33 | 64 | 183 | 294 | 1,14 kg |
+| 76 cm | 45 cm | 1 a 12 | 12 | 47 | 74 | 208 | 344 | 1,29 kg |
+| 81 cm | 45 cm | 1 a 13 | 13 | 67 | 84 | 233 | 400 | 1,46 kg |
+| 86 cm | 45 cm | 1 a 14 | 14 | 87 | 94 | 258 | 456 | 1,63 kg |
+| 91 cm | 53 cm | 1 a 15 | 15 | 107 | 106 | 287 | 518 | 1,82 kg |
+| 96 cm | 53 cm | 1 a 16 | 16 | 127 | 121 | 322 | 589 | 2,03 kg |
+| 101 cm | 53 cm | 1 a 17 | 17 | 147 | 136 | 357 | 660 | 2,25 kg |
+| 106 cm | 53 cm | 1 a 18 | 18 | 167 | 151 | 392 | 731 | 2,46 kg |
+| 111 cm | 62 cm | 1 a 19 | 19 | 193 | 166 | 427 | 808 | 2,69 kg |
+| 116 cm | 62 cm | 1 a 20 | 20 | 228 | 181 | 462 | 894 | 2,93 kg |
+| 121 cm | 62 cm | 1 a 21 | 21 | 263 | 196 | 497 | 980 | 3,18 kg |
+| 126 cm | 62 cm | 1 a 22 | 22 | 298 | 211 | 532 | 1066 | 3,43 kg |
+| 131 cm | 62 cm | 1 a 23 | 23 | 333 | 226 | 567 | 1152 | 3,67 kg |
+| 136 cm | 62 cm | 1 a 24 | 24 | 368 | 241 | 602 | 1238 | 3,92 kg |
+| 141 cm | 62 cm | 1 a 25 | 25 | 403 | 256 | 637 | 1324 | 4,17 kg |
+
+El total ya incluye 1 base, 1 pehuen_joven_copa y 1 estrella.
 
 ## Raulí (*Nothofagus alpina*)
 

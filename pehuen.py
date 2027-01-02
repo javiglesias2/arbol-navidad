@@ -148,10 +148,11 @@ def stations(L):
             (L - 10.5, NODE_W, NODE_H), (L, NODE_W, NODE_H)]
 
 
-def make_rama(fork=False):
+def make_rama(fork=False, main=None, hueco=None):
+    """main y hueco: marco del zócalo de adelante y lugar libre para la pieza siguiente (los cambia el joven)."""
     rng = np.random.RandomState(21 if fork else 20)
     L = Q["PITCH"]
-    frames = [child_main()]
+    frames = [child_main() if main is None else main]
     skip = None
     parts = []
     if fork:
@@ -166,7 +167,7 @@ def make_rama(fork=False):
             parts.append(A.node_block(f, back=P["PL"] + 3.0))
     parts += [A.plug(), rope(stations(L), 2.4, L - 3.4, rng, skip=skip), A.node_block(frames[0], back=P["PL"] + 3.5)]
     body = union(parts)
-    cuts = [apply(A.socket_cutter(), f) for f in frames] + [apply(keepout(), f) for f in frames]
+    cuts = [apply(A.socket_cutter(), f) for f in frames] + [apply(hueco or keepout(), f) for f in frames]
     cuts.append(underside(L - 2, NODE_W))
     return body - union(cuts)
 

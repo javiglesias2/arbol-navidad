@@ -24,6 +24,7 @@ from manifold3d import Manifold
 
 import arbol as A
 import pehuen as PE
+import pehuen_joven as PJ
 import rauli as RA
 from arbol import MIRROR_Y, P, Ry, Rz, T, apply
 
@@ -34,6 +35,7 @@ STAR_LOCAL = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]
 PARTS = dict(A.PARTS)
 PARTS["rama_y_espejo"] = lambda: get_part("rama_y").mirror((0, 1, 0))
 PARTS.update(PE.PARTS)
+PARTS.update(PJ.PARTS)
 PARTS.update(RA.PARTS)
 
 _cache = {}
@@ -80,8 +82,8 @@ ESPECIES = {
         presets=[160, 350, 600, 1000, 1400], inicial=600,
     ),
     "pehuen": dict(
-        nombre="Pehuén", cientifico="Araucaria araucana", unidad="Verticilo",
-        resumen="La araucaria de Moquehue: tronco desnudo con corteza en placas y copa de paraguas, con las ramas en coronas de cinco que se curvan hacia el cielo.",
+        nombre="Pehuén adulto", cientifico="Araucaria araucana", unidad="Verticilo",
+        resumen="La araucaria de Moquehue cuando ya es grande: tronco desnudo con corteza en placas y copa de paraguas, con las ramas en coronas de cinco que se curvan hacia el cielo.",
         piezas={"base": ("Base (tocón)", "", 0x7b7067), "pehuen_tronco": ("Tronco desnudo", "", 0x857a70),
                 "pehuen_verticilo": ("Tronco con corona de 5 zócalos", "", 0x857a70),
                 "pehuen_rama": ("Tramo de rama", "E", 0x3f6b3c), "pehuen_horqueta": ("Horqueta de 3 salidas", "H", 0x3a6438),
@@ -99,6 +101,25 @@ ESPECIES = {
         config=[(0, []), (1, []), (1, [1]), (1, [1, 2])] +
                [(b, list(range(1, c + 1))) for c in range(3, 20) for b in (round(0.8 * c), round(0.8 * c) + 1)],
         presets=[150, 300, 500, 800, 1200], inicial=500,
+    ),
+    "pehuen_joven": dict(
+        nombre="Pehuén joven", cientifico="Araucaria araucana", unidad="Piso",
+        resumen="La misma araucaria antes de perder las ramas de abajo: un cono desde el suelo, con el tronco verde a la vista entre piso y piso y las puntas dobladas hacia el cielo.",
+        nota="Las puntas curvas van con la curva hacia arriba; los tramos y las horquetas, con la cara plana hacia abajo.",
+        piezas={"base": ("Base (tocón)", "", 0x7b7067), "pehuen_joven_tronco": ("Tronco con hojas y 5 zócalos", "", 0x6f7a3f),
+                "pehuen_joven_rama": ("Tramo de rama", "B", 0x64853a), "pehuen_horqueta": ("Horqueta de 3 salidas", "H", 0x5f8038),
+                "pehuen_joven_punta": ("Punta curva", "C", 0x789a45), "pehuen_joven_copa": ("Copa", "", 0x6f9040),
+                "estrella": ("Estrella (opcional)", "", 0xd8a53a)},
+        tronco={"base": BASE,
+                "pehuen_joven_tronco": dict(H=PJ.Q["SEG_H"], tw=PJ.Q["TW"], male=0.0, frames=PJ.whorl_frames()),
+                "pehuen_joven_copa": dict(H=PJ.Q["COPA_H"], tw=PJ.Q["TW"], male=0.0, frames=[])},
+        verde="pehuen_joven_tronco", liso=None, copa="pehuen_joven_copa",
+        zocalos={"pehuen_joven_rama": {"m": PJ.child_main()},
+                 "pehuen_horqueta": {"m": PE.child_main(), "i": PE.child_side(1), "d": PE.child_side(-1)}},
+        local={"pehuen_joven_punta": PJ.PUNTA_LOCAL},
+        ramas=PJ.boughs,
+        config=[(0, list(range(1, n + 1))) for n in range(0, 26)],
+        presets=[150, 320, 500, 800, 1200], inicial=500,
     ),
     "rauli": dict(
         nombre="Raulí", cientifico="Nothofagus alpina", unidad="Segmento",
@@ -296,7 +317,7 @@ def cmd_visor():
         filas = {t: sp["ramas"](t) for t in rows}
         data[key] = dict(
             {k: sp[k] for k in ("nombre", "cientifico", "resumen", "unidad", "verde", "liso", "copa", "presets", "inicial")},
-            otono=sp.get("otono"),
+            otono=sp.get("otono"), nota=sp.get("nota"),
             piezas={n: dict(nombre=v[0], letra=v[1], color=v[2]) for n, v in sp["piezas"].items()},
             tronco={n: dict(H=v["H"], tw=v["tw"], male=v["male"], zocalos=[flat16(f) for f in v["frames"]])
                     for n, v in sp["tronco"].items()},
@@ -340,8 +361,10 @@ def cmd_armado():
         cf = configs(sp)
         nz = len(sp["tronco"][sp["verde"]]["frames"])
         L += [f"## {sp['nombre']} (*{sp['cientifico']}*)", "",
-              ", ".join(f"`{v[1]}` = {n}" for n, v in sp["piezas"].items() if v[1]) + ".", "",
-              "| Fila | " + " | ".join(f"Zócalo {i + 1}" for i in range(nz)) + " |", "|---" * (nz + 1) + "|"]
+              ", ".join(f"`{v[1]}` = {n}" for n, v in sp["piezas"].items() if v[1]) + ".", ""]
+        if sp.get("nota"):
+            L += [f"**Ojo:** {sp['nota']}", ""]
+        L += ["| Fila | " + " | ".join(f"Zócalo {i + 1}" for i in range(nz)) + " |", "|---" * (nz + 1) + "|"]
         for t in range(1, max(max(c["filas"], default=0) for c in cf) + 1):
             L.append(f"| {t} | " + " | ".join(f"`{node_str(sp, nd)}`" for nd in sp["ramas"](t)) + " |")
         cols = [n for n in sp["piezas"] if n not in ("base", sp["copa"], "estrella")]

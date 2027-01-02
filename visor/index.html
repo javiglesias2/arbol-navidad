@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bosque modular para imprimir</title>
-<meta name="description" content="Árboles modulares para imprimir en 3D: abeto de Navidad, pehuén y raulí. Elegí la especie y la altura, y mirá cómo se arma con piezas repetidas.">
+<meta name="description" content="Árboles modulares para imprimir en 3D: abeto de Navidad, pehuén adulto, pehuén joven y raulí. Elegí la especie y la altura, y mirá cómo se arma con piezas repetidas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -24,7 +24,7 @@ h1{font-size:clamp(32px,3.6vw,46px);line-height:1.05;margin:0 0 10px;font-weight
 .lead{margin:0 0 22px;color:var(--mute);max-width:62ch}
 h2{font-size:19px;margin:28px 0 10px}
 .sci{font-style:italic}
-.big{display:flex;gap:22px;flex-wrap:wrap;align-items:baseline;margin:4px 0 12px}
+.big{display:flex;gap:22px;flex-wrap:wrap;align-items:baseline;margin:16px 0 12px}
 .big b{font-size:40px;line-height:1;font-weight:800}
 .big span{display:block;font-size:13px;color:var(--mute)}
 input[type=range]{width:100%;accent-color:var(--acc);height:44px}
@@ -46,6 +46,7 @@ td.r{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:nowrap}
 ol{padding-left:20px}ol li{margin:4px 0}
 kbd{font:13px ui-monospace,monospace;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 @media(max-width:900px){main{grid-template-columns:1fr}#stage{position:relative;height:62vh}#side{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:480px){#tabs{left:10px;right:10px;gap:5px}#tabs button{font-size:13.5px;padding:0 8px}}
 </style>
 </head>
 <body>
@@ -78,7 +79,7 @@ kbd{font:13px ui-monospace,monospace;background:var(--card);border:1px solid var
     <h2>Cómo se arma</h2>
     <ol>
       <li>Encastrá el primer tronco en la base y apilá los demás: la “D” del encastre deja una sola posición y va girando los tramos.</li>
-      <li>Armá cada rama según la tabla y enchufala en su zócalo hasta el tope.</li>
+      <li>Armá cada rama según la tabla y enchufala en su zócalo hasta el tope. <b id="nota"></b></li>
       <li>Coroná con la copa y, si querés, la estrella.</li>
       <li>De 60 cm para arriba: pasá una varilla de 8 mm por el centro y atornillá la base a una tabla.</li>
     </ol>
@@ -153,7 +154,7 @@ const hex = c => '#'+c.toString(16).padStart(6,'0');
 const mat = n => new THREE.MeshStandardMaterial({color:colorDe(n),roughness:n==='estrella'?0.35:0.8,metalness:n==='estrella'?0.55:0});
 
 function frame(h,w){
-  const d=Math.max(h*1.08,w/Math.min(1.6,C.aspect)*1.02)*2.15;
+  const d=Math.max(h*1.08,w/Math.min(1.6,C.aspect)*1.02)*(stage.clientHeight<640?2.4:2.15);   // en el celular, aire para las pestañas
   O.target.set(0,0,h*0.49); C.position.set(d*0.32,-d,h*0.62); C.near=d/200; C.far=d*10; C.updateProjectionMatrix(); O.update();
 }
 const cfgActual = () => E.config[+$('alto').value];
@@ -195,7 +196,7 @@ async function especie(k){
   for(const b of $('tabs').children) b.setAttribute('aria-pressed',b.dataset.k===k);
   $('nombre').textContent=E.nombre+' modular'; $('resumen').textContent=E.resumen; $('cientifico').textContent='('+E.cientifico+')';
   $('letras').innerHTML=Object.values(E.piezas).filter(p=>p.letra).map(p=>`<kbd>${p.letra}</kbd> ${p.nombre.toLowerCase()}`).join(', ');
-  $('thSeg').textContent=E.unidad; $('bOtono').hidden=!E.otono;
+  $('nota').textContent=E.nota||''; $('thSeg').textContent=E.unidad; $('bOtono').hidden=!E.otono;
   $('alto').max=E.config.length-1; $('alto').value=cerca(alturas[k]||E.inicial);
   $('presets').innerHTML=[...new Set(E.presets.map(cerca))].map(i=>`<button data-i="${i}">${Math.round(E.config[i].alto/10)} cm</button>`).join('');
   document.title=E.nombre+' modular para imprimir';
